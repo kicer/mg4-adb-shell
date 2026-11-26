@@ -431,13 +431,25 @@ public class MainActivity extends Activity {
 
     // ==================== 批量：命令组 ====================
 
-    /** 一个命令组：名字 + 若干条命令（每条一行，$ 开头的是内置命令）。 */
+    /** 一个命令组：名字 + 若干行（命令行和 # 注释都存，执行时再过滤）。 */
     private static class CommandGroup {
         String name;
         final List<String> cmds = new ArrayList<String>();
 
         CommandGroup(String n) {
             name = n;
+        }
+
+        /** 实际要执行的命令，注释和空行跳过。 */
+        List<String> execLines() {
+            List<String> out = new ArrayList<String>();
+            for (String c : cmds) {
+                String t = c.trim();
+                if (!t.isEmpty() && !t.startsWith("#")) {
+                    out.add(t);
+                }
+            }
+            return out;
         }
     }
 
@@ -505,13 +517,14 @@ public class MainActivity extends Activity {
             CommandGroup cur = null;
             while ((line = r.readLine()) != null) {
                 String l = line.trim();
-                if (l.isEmpty() || l.startsWith("#")) {
+                if (l.isEmpty()) {
                     continue;
                 }
                 if (l.startsWith("[") && l.endsWith("]")) {
                     cur = new CommandGroup(l.substring(1, l.length() - 1).trim());
                     out.add(cur);
                 } else if (cur != null) {
+                    // 注释也存下来，编辑时才看得到；文件头的注释不属于任何组，会被丢掉
                     cur.cmds.add(l);
                 }
             }
@@ -592,10 +605,11 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /** 依次执行：全部塞进队列，复用终端的串行分发。 */
+    /** 依次执行：注释跳过，剩下的塞进队列，复用终端的串行分发。 */
     private void execGroup(int index) {
         CommandGroup g = groups.get(index);
-        if (g.cmds.isEmpty()) {
+        List<String> todo = g.execLines();
+        if (todo.isEmpty()) {
             toast("这组没有命令");
             return;
         }
@@ -607,8 +621,8 @@ public class MainActivity extends Activity {
         queue.clear();
         stopRequested = false;
         setRunning(true);
-        appendLine("──── " + g.name + "（" + g.cmds.size() + " 条）────", C_GREEN);
-        for (String c : g.cmds) {
+        appendLine("──── " + g.name + "（" + todo.size() + " 条）────", C_GREEN);
+        for (String c : todo) {
             queue.add(c);
         }
         drain();
@@ -627,7 +641,7 @@ public class MainActivity extends Activity {
         box.addView(nameEt);
 
         final LineNumberEditText cmdEt = new LineNumberEditText(this, null);
-        cmdEt.setHint("每行一条命令\n$ 开头是 App 内置命令，目前支持 $wget <url> <保存路径>");
+        cmdEt.setHint("每行一条命令，以 # 开头的行是注释，执行时跳过\n$ 开头是 App 内置命令，目前支持 $wget <url> <保存路径>");
         cmdEt.setTextSize(12.5f);
         cmdEt.setTypeface(Typeface.MONOSPACE);
         cmdEt.setMinLines(6);
@@ -675,7 +689,7 @@ public class MainActivity extends Activity {
                 g.cmds.add(l);
             }
         }
-        if (g.cmds.isEmpty()) {
+        if (g.execLines().isEmpty()) {
             toast("至少要有一条命令");
             return;
         }
@@ -716,16 +730,17 @@ public class MainActivity extends Activity {
             TextView info = v.findViewById(R.id.batchInfo);
             TextView count = v.findViewById(R.id.batchCount);
             name.setText(g.name);
-            count.setText(g.cmds.size() + " 条");
+            List<String> todo = g.execLines();
+            count.setText(todo.size() + " 条");
             StringBuilder sb = new StringBuilder();
-            for (int k = 0; k < g.cmds.size() && k < 2; k++) {
+            for (int k = 0; k < todo.size() && k < 2; k++) {
                 if (sb.length() > 0) {
                     sb.append("\n");
                 }
-                sb.append("· ").append(g.cmds.get(k));
+                sb.append("· ").append(todo.get(k));
             }
-            if (g.cmds.size() > 2) {
-                sb.append("\n… 共 ").append(g.cmds.size()).append(" 条");
+            if (todo.size() > 2) {
+                sb.append("\n… 共 ").append(todo.size()).append(" 条");
             }
             info.setText(sb.toString());
             return v;
