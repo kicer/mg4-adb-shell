@@ -14,7 +14,7 @@ mkdir -p build/gen build/classes build/dexout build/compiled
 
 "$BT/aapt2" compile --dir res -o build/compiled/
 
-"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml build/compiled/*.flat \
+"$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -A assets build/compiled/*.flat \
     --java build/gen --min-sdk-version 21 --target-sdk-version 30 -o build/unsigned.apk
 
 javac -g:none -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d build/classes \

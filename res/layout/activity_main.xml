@@ -70,6 +70,24 @@
                 android:src="@drawable/ic_add"
                 android:tint="#191919" />
         </LinearLayout>
+
+        <!-- 批量操作：新建命令组 -->
+        <LinearLayout
+            android:id="@+id/headerBatch"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/batchAdd"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="9dp"
+                android:src="@drawable/ic_add"
+                android:tint="#191919" />
+        </LinearLayout>
     </LinearLayout>
 
     <View
@@ -128,6 +146,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:breakStrategy="simple"
+                    android:bufferType="spannable"
                     android:hyphenationFrequency="none"
                     android:textColor="#191919"
                     android:textIsSelectable="true"
@@ -224,6 +243,44 @@
                 android:textColor="#888888"
                 android:textSize="11.5sp" />
         </LinearLayout>
+
+        <!-- ============ 批量（亮色，命令组列表） ============ -->
+        <LinearLayout
+            android:id="@+id/pageBatch"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="#ededed"
+            android:visibility="gone">
+
+            <ListView
+                android:id="@+id/batchList"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:scrollbars="none" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1px"
+                android:background="#e5e5e5" />
+
+            <TextView
+                android:id="@+id/batchMsg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="#ededed"
+                android:ellipsize="middle"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="9dp"
+                android:paddingBottom="9dp"
+                android:singleLine="true"
+                android:textColor="#888888"
+                android:textSize="11.5sp" />
+        </LinearLayout>
     </FrameLayout>
 
     <View
@@ -285,6 +342,31 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
                 android:text="文件"
+                android:textColor="#888888"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabBatch"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/tabBatchIcon"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:src="@drawable/ic_batch"
+                android:tint="#888888" />
+
+            <TextView
+                android:id="@+id/tabBatchLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="批量"
                 android:textColor="#888888"
                 android:textSize="10sp" />
         </LinearLayout>

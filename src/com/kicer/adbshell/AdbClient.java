@@ -69,10 +69,24 @@ public class AdbClient {
 
     // ==================== shell ====================
 
+    /** 当前正在用的连接，stopBatch 时直接关掉，让阻塞的 read 立刻抛异常返回。 */
+    private static volatile Socket active;
+
+    public static void cancel() {
+        Socket s = active;
+        if (s != null) {
+            try {
+                s.close();
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
     public static void exec(Context ctx, String host, int port, String cmd, Listener l) {
         Socket socket = null;
         try {
             socket = connect(ctx, host, port);
+            active = socket;
             InputStream in = socket.getInputStream();
             OutputStream out = socket.getOutputStream();
             int remoteId = openService(in, out, "shell:" + cmd);
@@ -84,6 +98,7 @@ public class AdbClient {
         } catch (Throwable t) {
             l.onDone(describe(t));
         } finally {
+            active = null;
             close(socket);
         }
     }
