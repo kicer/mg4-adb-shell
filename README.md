@@ -73,6 +73,9 @@ $wget https://example.com/x.apk /sdcard/Download/x.apk
 
 加新组就再写一个 `[组名]`。改完 `./build.sh` 重新编译就行，不用动 Java。
 
+`preset.txt` 会原样打进 APK 的 `assets/`，**注释也一起保留**。装完想确认预置内容，
+`unzip -p mg4shell.apk assets/preset.txt` 就能看到带说明的完整文本。
+
 ## 编译
 
 需要 JDK 17、Android SDK（`build-tools;35.0.0` + `platforms;android-34`）。
