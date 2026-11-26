@@ -1,12 +1,18 @@
 #!/bin/bash
 # mg4shell 构建：aapt2 -> javac -> d8 -> zipalign -> apksigner
-# 产物全在 build/ 下，根目录只留源码
+# 产物：build/aligned.apk，同时拷一份到根目录 mg4shell.apk
 set -e
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+
+# 没设 JAVA_HOME 就用 Android Studio 自带的 JDK（macOS 本地默认）
+if [ -z "$JAVA_HOME" ] && [ -d "/Applications/Android Studio.app/Contents/jbr/Contents/Home" ]; then
+    export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+fi
 export PATH="$JAVA_HOME/bin:$PATH"
-SDK="$HOME/workspace/android/sdk"
-BT="$SDK/build-tools/35.0.0"
-JAR="$SDK/platforms/android-34/android.jar"
+
+# SDK 优先环境变量，否则用本机默认路径
+SDK="${ANDROID_HOME:-$HOME/workspace/android/sdk}"
+BT="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/35.0.0}"
+JAR="${ANDROID_PLATFORM_JAR:-$SDK/platforms/android-34/android.jar}"
 
 cd "$(dirname "$0")"
 rm -rf build
@@ -28,4 +34,6 @@ javac -g:none -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d build/cla
 "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" \
     --ks-pass pass:android --key-pass pass:android \
     --ks-key-alias androiddebugkey build/aligned.apk
-ls -la build/aligned.apk
+
+cp build/aligned.apk mg4shell.apk
+ls -la mg4shell.apk
