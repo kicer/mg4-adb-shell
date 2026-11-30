@@ -14,8 +14,8 @@ $wget https://git.foresh.com/kicer/mg4-dashboard/releases/download/v1.0.0/ovdash
 adb push /sdcard/Download/ovdash.apk /sdcard/Download/ovdash.apk
 
 # 安装。-i 伪装成商店来源，否则收不到开机广播、可能不进 launcher
-# -g 装的时候就授掉所有运行时权限（定位），避开「装完再 grant 时包还没注册完」的竞态
-adb shell pm install -r -g -i com.zone.hmi.appstore /sdcard/Download/ovdash.apk
+# 不加 -g：定位交给设置页的授权弹窗，用户亲手点一次「允许」，心里有数
+adb shell pm install -r -i com.zone.hmi.appstore /sdcard/Download/ovdash.apk
 
 # 等装完：每秒查一次包路径，查到就跳出，最长等 60 秒
 adb shell n=0; while [ $n -lt 60 ] && ! pm path ov.dash | grep package: >/dev/null 2>&1; do sleep 1; n=$((n+1)); done
@@ -32,13 +32,8 @@ adb shell appops set ov.dash GET_USAGE_STATS allow
 # 全盘文件访问，读 Download 和 U 盘里的页面用
 adb shell appops set ov.dash MANAGE_EXTERNAL_STORAGE allow
 
-# 定位权限，GPS 和海拔用。-g 已经授过，这两行是兜底
-adb shell pm grant ov.dash android.permission.ACCESS_FINE_LOCATION
-adb shell pm grant ov.dash android.permission.ACCESS_COARSE_LOCATION
-
-# 确认定位真的授上了，两行都应该是 granted=true
-adb shell dumpsys package ov.dash | grep ACCESS_FINE_LOCATION
-adb shell dumpsys package ov.dash | grep ACCESS_COARSE_LOCATION
+# 定位权限不在这里授：最后会自动打开设置页，那里弹系统授权框，点「允许」即可
+# 车机有自己独立的授权层，重启后可能被收回，届时再打开设置页会重新弹
 
 # 通知监听，读当前播放的音乐
 adb shell cmd notification allow_listener ov.dash/ov.dash.MediaListener

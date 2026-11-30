@@ -1,2 +1,5 @@
 build/
 *.apk
+
+# macOS Finder 元数据
+.DS_Store
