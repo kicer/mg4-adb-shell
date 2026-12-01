@@ -145,7 +145,9 @@ public class AdbClient {
             OutputStream out = socket.getOutputStream();
             // toybox ls 不支持 --time-style；路径末尾加 / 才能跟随符号链接（/sdcard 是个链接）
             String p = path.endsWith("/") ? path : path + "/";
-            String cmd = "ls -la " + p + " 2>&1";
+            // 结尾的 | cat 不能省：不接管道时 toybox ls 会按终端模式输出，给含空格的文件名
+            // 加反斜杠转义（mg4shell (1).apk 变成 mg4shell\ (1).apk），解析出来的名字就是错的。
+            String cmd = "ls -la '" + p + "' 2>&1 | cat";
             int remoteId = openService(in, out, "shell:" + cmd);
             socket.setSoTimeout(30000);
 
@@ -162,7 +164,16 @@ public class AdbClient {
                     break;
                 }
             }
-            cb.onResult(parseLs(sb.toString(), path), null);
+            String text = sb.toString();
+            java.util.List<Entry> parsed = parseLs(text, path);
+            // ls 的报错和输出混在一起（2>&1），解析不出条目时把原始报错交给界面，
+            // 否则目录不存在会显示成一个空目录
+            String t = text.trim();
+            if (parsed.isEmpty() && t.startsWith("ls:")) {
+                cb.onResult(null, t);
+                return;
+            }
+            cb.onResult(parsed, null);
         } catch (Throwable t) {
             cb.onResult(null, describe(t));
         } finally {

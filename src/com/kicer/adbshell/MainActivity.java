@@ -122,6 +122,9 @@ public class MainActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
+    /** 远程命令成功标记：命令末尾接 && echo __OK__，收到它才算真成功 */
+    private static final String OK_MARK = "__OK__";
+
     private String host = "192.168.43.25";
     private int port = 5555;
     private int connState;              // 0 未知 / 1 成功 / -1 失败
@@ -1303,7 +1306,9 @@ public class MainActivity extends Activity {
                         if (nn.isEmpty() || nn.equals(oldName)) {
                             return;
                         }
-                        remoteExec("mv '" + fullPath + "' '" + join(parentOf(fullPath), nn) + "'",
+                        String dst = join(parentOf(fullPath), nn);
+                        // 末尾校验目标文件已存在，否则报失败（mv 失败不一定非零退出）
+                        remoteExec("mv '" + fullPath + "' '" + dst + "' && [ -e '" + dst + "' ] && echo " + OK_MARK,
                                 "已重命名为 " + nn);
                     }
                 })
@@ -1318,21 +1323,29 @@ public class MainActivity extends Activity {
                 .setPositiveButton("删除", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
-                        remoteExec("rm -rf '" + fullPath + "'", "已删除 " + name);
+                        // 末尾校验文件确实没了：rm -f 对不存在的文件也返回 0，不校验会报假成功
+                        remoteExec("rm -rf '" + fullPath + "' && [ ! -e '" + fullPath + "' ] && echo " + OK_MARK,
+                                "已删除 " + name);
                     }
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
+    /**
+     * 执行远程命令。command 末尾必须带 {@code && echo __OK__}：rm/mv 失败时退出码也可能是 0，
+     * 只看有没有异常会把失败当成功，所以改成看输出里有没有标记。
+     */
     private void remoteExec(final String command, final String okMsg) {
         fileMsg.setText("执行中…");
         io.execute(new Runnable() {
             @Override
             public void run() {
+                final StringBuilder out = new StringBuilder();
                 AdbClient.exec(MainActivity.this, host, port, command, new AdbClient.Listener() {
                     @Override
                     public void onData(String text) {
+                        out.append(text);
                     }
 
                     @Override
@@ -1340,8 +1353,12 @@ public class MainActivity extends Activity {
                         ui.post(new Runnable() {
                             @Override
                             public void run() {
+                                String text = out.toString().trim();
                                 if (error != null) {
                                     fileMsg.setText("失败：" + error);
+                                } else if (text.indexOf(OK_MARK) < 0) {
+                                    // 没拿到标记：把 shell 的原始报错显示出来
+                                    fileMsg.setText(text.isEmpty() ? "操作未生效" : "失败：" + text);
                                 } else {
                                     fileMsg.setText(okMsg);
                                     loadDir(currentPath);
