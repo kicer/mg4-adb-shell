@@ -1439,39 +1439,21 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /** 商店渠道安装：pm install -r -i com.zone.hmi.appstore <车机路径> */
+    /**
+     * 商店渠道安装：pm install -r -i com.zone.hmi.appstore &lt;车机路径&gt;。
+     * 走终端页执行：文件页只有一行状态栏，pm 的报错（SELinux 拒绝、INSTALL_FAILED_*）
+     * 会被截断，看不出到底哪一步挂的。前面先 ls -l 把文件权限也打出来。
+     */
     private void installApk(final String name, final String remote) {
         fileMsg.setText("安装 " + name + " …");
-        io.execute(new Runnable() {
-            @Override
-            public void run() {
-                final String out;
-                try {
-                    out = AdbClient.execSync(MainActivity.this, host, port,
-                            "pm install -r -i com.zone.hmi.appstore \"" + remote + "\"");
-                } catch (Throwable t) {
-                    ui.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            fileMsg.setText("安装失败：" + t);
-                        }
-                    });
-                    return;
-                }
-                ui.post(new Runnable() {
+        showTab(TAB_TERMINAL);
+        runRemote("ls -l \"" + remote + "\" && pm install -r -i com.zone.hmi.appstore \"" + remote + "\"",
+                new Runnable() {
                     @Override
                     public void run() {
-                        String text = out == null ? "" : out.trim();
-                        if (text.contains("Success")) {
-                            fileMsg.setText("已安装 " + name);
-                            loadDir(currentPath);
-                        } else {
-                            fileMsg.setText("安装失败：" + (text.isEmpty() ? "无输出" : text));
-                        }
+                        fileMsg.setText("");
                     }
                 });
-            }
-        });
     }
 
     private void upload(final Uri uri, final String name, final String remote) {
