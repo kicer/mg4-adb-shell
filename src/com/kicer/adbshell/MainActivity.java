@@ -961,7 +961,7 @@ public class MainActivity extends Activity {
             public void run() {
                 try {
                     AdbClient.execSync(MainActivity.this, host, port,
-                            "mkdir -p " + parentOf(remote));
+                            "mkdir -p \"" + parentOf(remote) + "\"");
                 } catch (Throwable ignore) {
                 }
                 AdbClient.push(MainActivity.this, host, port, local, remote,
@@ -1431,7 +1431,7 @@ public class MainActivity extends Activity {
                 final String out;
                 try {
                     out = AdbClient.execSync(MainActivity.this, host, port,
-                            "pm install -r -i com.zone.hmi.appstore " + remote);
+                            "pm install -r -i com.zone.hmi.appstore \"" + remote + "\"");
                 } catch (Throwable t) {
                     ui.post(new Runnable() {
                         @Override
