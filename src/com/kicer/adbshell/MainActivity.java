@@ -1400,6 +1400,63 @@ public class MainActivity extends Activity {
         return name == null ? ("upload_" + System.currentTimeMillis()) : name;
     }
 
+    /**
+     * 上传完成后追问：如果是 APK，问要不要直接装。
+     * 车机桌面只认 installer=com.zone.hmi.appstore 的包，手动敲 pm install 很容易漏 -i。
+     */
+    private void askInstallApk(final String name, final String remote) {
+        if (name == null || !name.toLowerCase().endsWith(".apk")) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(name)
+                .setMessage("已上传到 " + remote
+                        + "\n\n以应用商店渠道安装？\n（带 -i com.zone.hmi.appstore，桌面图标才正常）")
+                .setPositiveButton("安装", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        installApk(name, remote);
+                    }
+                })
+                .setNegativeButton("仅上传", null)
+                .show();
+    }
+
+    /** 商店渠道安装：pm install -r -i com.zone.hmi.appstore <车机路径> */
+    private void installApk(final String name, final String remote) {
+        fileMsg.setText("安装 " + name + " …");
+        io.execute(new Runnable() {
+            @Override
+            public void run() {
+                final String out;
+                try {
+                    out = AdbClient.execSync(MainActivity.this, host, port,
+                            "pm install -r -i com.zone.hmi.appstore " + remote);
+                } catch (Throwable t) {
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            fileMsg.setText("安装失败：" + t);
+                        }
+                    });
+                    return;
+                }
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        String text = out == null ? "" : out.trim();
+                        if (text.contains("Success")) {
+                            fileMsg.setText("已安装 " + name);
+                            loadDir(currentPath);
+                        } else {
+                            fileMsg.setText("安装失败：" + (text.isEmpty() ? "无输出" : text));
+                        }
+                    }
+                });
+            }
+        });
+    }
+
     private void upload(final Uri uri, final String name, final String remote) {
         fileMsg.setText("上传 " + name + " …");
         io.execute(new Runnable() {
@@ -1446,6 +1503,8 @@ public class MainActivity extends Activity {
                                 } else {
                                     fileMsg.setText("已上传到 " + remote);
                                     loadDir(currentPath);
+                                    /* APK 追问一次：要不要直接装 */
+                                    askInstallApk(name, remote);
                                 }
                             }
                         });

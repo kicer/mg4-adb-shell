@@ -1,6 +1,6 @@
 # mg4shell
 
-手机端的 adb 客户端，用来远程操作 MG4 车机（德赛西威 8155 / Android 11 AAOS）。
+手机端的 adb 客户端，用来远程操作 MG4 车机（高通 8155 / Android 11 AAOS）。
 
 adb 协议是纯 Java 自己实现的，手机上不需要装 adb、Termux 或任何二进制文件。
 没有 Gradle、没有第三方依赖，一个 `build.sh` 直接编译出 APK。
