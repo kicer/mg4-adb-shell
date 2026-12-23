@@ -26,3 +26,8 @@ adb shell am start -n ov.dash/.Main
 
 # 把 pilotview 的安装来源伪装成商店，让它在桌面显示图标
 adb shell pm set-installer com.zone.hmi.pilotview com.zone.hmi.appstore
+
+# 重启 launcher 让它重新拉应用列表（不重启图标不会出现）
+adb shell am force-stop com.zone.hmi.launcher
+sleep 1
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
