@@ -2,13 +2,13 @@
 # 以 # 开头的行会被跳过，随便写注释
 # 改完重新编译即可，不用动代码
 
-[ovdash hud]
+[悬浮仪表盘安装]
 
 # 先卸掉旧版本，没装过会返回 Failure，不影响后面的步骤
 adb shell pm uninstall ov.dash
 
 # 下载最新 APK 到手机，再推到车机
-$wget https://git.foresh.com/kicer/mg4-dashboard/releases/download/v1.0.0/ovdash.apk /sdcard/Download/ovdash.apk
+$wget https://git.foresh.com/kicer/mg4-dashboard/releases/download/v2.x.x/ovdash.apk /sdcard/Download/ovdash.apk
 adb push /sdcard/Download/ovdash.apk /sdcard/Download/ovdash.apk
 
 # 安装。-i 伪装成商店来源，否则桌面不显示图标
@@ -21,3 +21,8 @@ adb shell pm path ov.dash
 # 启动。权限（悬浮窗/使用统计/存储/通知监听/无障碍）由 app 在启动后 5 秒内自己补齐，
 # 定位权限由设置页弹系统框，用户点一次「允许」即可
 adb shell am start -n ov.dash/.Main
+
+[启用智驾菜单显示]
+
+# 把 pilotview 的安装来源伪装成商店，让它在桌面显示图标
+adb shell pm set-installer com.zone.hmi.pilotview com.zone.hmi.appstore
